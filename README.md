@@ -14,7 +14,7 @@
 ```yaml
 # Версия ClickHouse
 clickhouse:
-  version: "24.3"
+  version: "25.11"
 
 # Пользователи и пароли
 users:
