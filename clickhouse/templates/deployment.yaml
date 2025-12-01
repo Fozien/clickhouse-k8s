@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "clickhouse.fullname" . }}
+  labels:
+    {{- include "clickhouse.labels" . | nindent 4 }}
+spec:
+  # Single-instance развертывание
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "clickhouse.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "clickhouse.selectorLabels" . | nindent 8 }}
+      {{- with .Values.annotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      containers:
+      - name: clickhouse
+        # Используем параметризованную версию из values.yaml
+        image: "{{ .Values.clickhouse.image.repository }}:{{ .Values.clickhouse.version }}"
+        imagePullPolicy: {{ .Values.clickhouse.image.pullPolicy }}
+        
+        ports:
+        # HTTP интерфейс (для запросов через HTTP API)
+        - name: http
+          containerPort: 8123
+          protocol: TCP
+        # Native протокол (для clickhouse-client)
+        - name: native
+          containerPort: 9000
+          protocol: TCP
+        
+        # Проверка работоспособности
+        livenessProbe:
+          httpGet:
+            path: /ping
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+        
+        readinessProbe:
+          httpGet:
+            path: /ping
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+        
+        # Ресурсы
+        resources:
+          {{- toYaml .Values.resources | nindent 10 }}
+        
+        # Монтирование конфигурации и данных
+        volumeMounts:
+        # Конфигурационные файлы
+        - name: config
+          mountPath: /etc/clickhouse-server/users.d/users.xml
+          subPath: users.xml
+        - name: config
+          mountPath: /etc/clickhouse-server/config.d/config.xml
+          subPath: config.xml
+        # Данные БД
+        {{- if .Values.persistence.enabled }}
+        - name: data
+          mountPath: /var/lib/clickhouse
+        {{- end }}
+      
+      volumes:
+      # ConfigMap с конфигурацией пользователей
+      - name: config
+        configMap:
+          name: {{ include "clickhouse.fullname" . }}-config
+      # Persistent storage для данных
+      {{- if .Values.persistence.enabled }}
+      - name: data
+        persistentVolumeClaim:
+          claimName: {{ include "clickhouse.fullname" . }}-data
+      {{- end }}

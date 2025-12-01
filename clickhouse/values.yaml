@@ -1,0 +1,49 @@
+clickhouse:
+  version: "25.11"
+  image:
+    repository: clickhouse/clickhouse-server
+    pullPolicy: IfNotPresent
+
+# Настройки сервиса
+service:
+  type: ClusterIP
+  httpPort: 8123   # HTTP интерфейс
+  nativePort: 9000 # Native протокол
+
+# Ресурсы для пода
+resources:
+  limits:
+    cpu: 1000m
+    memory: 2Gi
+  requests:
+    cpu: 500m
+    memory: 1Gi
+
+# Хранилище данных
+persistence:
+  enabled: true
+  storageClass: ""
+  accessMode: ReadWriteOnce
+  size: 10Gi
+
+# Пользователи ClickHouse
+users:
+  default:
+    password: "changeme"  # Пароль для пользователя default
+  admin:
+    password: "admin123"  # Дополнительный пользователь
+  analytics:
+    password: "analytics456"  # Ещё один пользователь
+
+# Настройки ClickHouse
+config:
+  # Логирование
+  logLevel: information
+  # Максимальный размер памяти для запросов (в байтах)
+  maxMemoryUsage: 10000000000
+
+# Метки для Pod'ов
+labels: {}
+
+# Аннотации для Pod'ов
+annotations: {}
